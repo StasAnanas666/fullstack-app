@@ -1,0 +1,88 @@
+services:
+    mysql:
+        image: mysql:latest
+        container_name: app-mysql
+        #перезапуск контейнера всегда, кроме ручной остановки
+        restart: unless-stopped
+        environment:
+            - MYSQL_ROOT_PASSWORD=rootpassword
+            - MYSQL_DATABASE=gamesdb
+            - MYSQL_USER=appuser
+            - MYSQL_PASSWORD=apppassword
+        #тома(сохраняемая информация)
+        volumes:
+            - mysql_data:/var/lib/mysql
+            - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+        networks:
+            - app-server
+        #тест жизнеспособности сервиса
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "mysqladmin",
+                    "ping",
+                    "-h",
+                    "localhost",
+                    "-uroot",
+                    "-prootpass",
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    phpmyadmin:
+        image: phpmyadmin/phpmyadmin:latest
+        container_name: app-phpmyadmin
+        restart: unless-stopped
+        environment:
+            - PMA_HOST=mysql
+        ports:
+            - "8081:80"
+        networks:
+            - app-server
+        #запуск толко после прохождения зависимым сервисом теста жизнеспособности
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    backend:
+        #расположение конфига сборки образа(Dockerfile)
+        build: ./backend
+        container_name: backend
+        restart: unless-stopped
+        environment:
+            - PORT=5000
+            - DB_HOST=mysql
+            - DB_PORT=3306
+            - DB_USER=appuser
+            - DB_PASSWORD=apppassword
+            - DB_NAME=gamesdb
+        networks:
+            - app-server
+            - client-server
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    frontend:
+        #расположение конфига сборки образа(Dockerfile)
+        build: ./frontend
+        container_name: frontend
+        restart: unless-stopped
+        ports:
+            - 8007:80
+        networks:
+            - client-server
+        #связь с другим контейнером в той же локальной сети
+        depends_on:
+            - backend
+
+volumes:
+    mysql_data:
+
+networks:
+    app-server:
+        driver: bridge
+    client-server:
+        driver: bridge
