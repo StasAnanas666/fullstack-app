@@ -30,15 +30,15 @@ app.get("/api/games/:id", async (req, res) => {
 //добавление игры
 app.post("/api/games", async (req, res) => {
     //получаем данные игры из тела запроса
-    const { title, publisher, genre } = req.body;
-    if (!title || !genre || !publisher) {
+    const { title, publisher, genre, rating, year } = req.body;
+    if (!title || !genre || !publisher || !rating || !year) {
         return res.status(400).json({
-            error: "Название, издатель или жанр игры не переданы",
+            error: "Название, издатель, жанр, рейтинг или год выхода игры не переданы",
         });
     }
     const [result] = await pool.query(
-        "insert into games(title, publisher, genre) values(?,?,?)",
-        [title, publisher, genre],
+        "insert into games(title, publisher, genre, rating, year) values(?,?,?,?,?)",
+        [title, publisher, genre, rating, year],
     );
     console.log(result);
     //находим игру по id добавленной записи

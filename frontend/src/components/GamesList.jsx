@@ -14,6 +14,12 @@ const GamesList = ({ games }) => {
                     <br />
                     <span className="fw-bold">Жанр: </span>
                     {game.genre}
+                    <br />
+                    <span className="fw-bold">Рейтинг: </span>
+                    {game.rating}
+                    <br />
+                    <span className="fw-bold">Год выхода: </span>
+                    {game.year}
                 </li>
             ))}
         </ul>
